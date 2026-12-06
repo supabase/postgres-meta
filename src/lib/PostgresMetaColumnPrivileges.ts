@@ -1,6 +1,6 @@
-import { ident, literal } from 'pg-format'
+import { literal } from 'pg-format'
 import { DEFAULT_SYSTEM_SCHEMAS } from './constants.js'
-import { filterByValue, filterByList } from './helpers.js'
+import { filterByValue, filterByList, formatTemplateGrantee } from './helpers.js'
 import { COLUMN_PRIVILEGES_SQL } from './sql/column_privileges.sql.js'
 import {
   PostgresMetaResult,
@@ -56,9 +56,9 @@ where a.attrelid = ${literal(relationId)}
   and a.attnum = ${literal(columnNumber)}
 into col;
 execute format(
-  'grant ${privilege_type} (%I) on %s to ${
-    grantee.toLowerCase() === 'public' ? 'public' : ident(grantee)
-  } ${is_grantable ? 'with grant option' : ''}',
+  ${literal(
+    `grant ${privilege_type} (%I) on %s to ${formatTemplateGrantee(grantee)} ${is_grantable ? 'with grant option' : ''}`
+  )},
   col.attname,
   col.attrelid::regclass
 );`
@@ -96,9 +96,7 @@ where a.attrelid = ${literal(relationId)}
   and a.attnum = ${literal(columnNumber)}
 into col;
 execute format(
-  'revoke ${privilege_type} (%I) on %s from ${
-    grantee.toLowerCase() === 'public' ? 'public' : ident(grantee)
-  }',
+  ${literal(`revoke ${privilege_type} (%I) on %s from ${formatTemplateGrantee(grantee)}`)},
   col.attname,
   col.attrelid::regclass
 );`

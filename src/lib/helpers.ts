@@ -1,4 +1,4 @@
-import { literal } from 'pg-format'
+import { ident, literal } from 'pg-format'
 
 export const coalesceRowsToArray = (source: string, filter: string) => {
   return `
@@ -35,3 +35,11 @@ export const filterByValue = (ids?: (string | number)[]) => {
   }
   return ''
 }
+
+/**
+ * A grantee to splice into the template of a `format()` call. The template is
+ * passed through `literal()` by the caller; `%` is doubled here so a role name
+ * containing it is not read as a format specifier.
+ */
+export const formatTemplateGrantee = (grantee: string) =>
+  grantee.toLowerCase() === 'public' ? 'public' : ident(grantee).replaceAll('%', '%%')
