@@ -1,5 +1,5 @@
 import { DEFAULT_SYSTEM_SCHEMAS } from './constants.js'
-import { coalesceRowsToArray, filterByList, filterByValue } from './helpers.js'
+import { joinRowsArray, selectRowsArray, filterByList, filterByValue } from './helpers.js'
 import { PostgresMetaResult, PostgresView } from './types.js'
 import { VIEWS_SQL } from './sql/views.sql.js'
 import { COLUMNS_SQL } from './sql/columns.sql.js'
@@ -107,6 +107,8 @@ const generateEnrichedViewsSql = ({
 with views as (${VIEWS_SQL({ schemaFilter, limit, offset, viewIdentifierFilter, idsFilter })})
   ${includeColumns ? `, columns as (${COLUMNS_SQL({ schemaFilter, tableIdentifierFilter: viewIdentifierFilter, tableIdFilter: idsFilter })})` : ''}
 select
-  *
-  ${includeColumns ? `, ${coalesceRowsToArray('columns', 'columns.table_id = views.id')}` : ''}
-from views`
+  views.*
+  ${includeColumns ? `, ${selectRowsArray('columns')}` : ''}
+from views
+${includeColumns ? joinRowsArray('columns', 'table_id', 'views.id') : ''}
+order by views.id`
