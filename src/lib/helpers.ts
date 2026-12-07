@@ -35,3 +35,14 @@ export const filterByValue = (ids?: (string | number)[]) => {
   }
   return ''
 }
+
+const GRANTEE_KEYWORDS = ['public', 'current_role', 'current_user', 'session_user']
+
+/**
+ * A grantee as the `format()` argument for a `%s` placeholder. Grantee keywords
+ * stay unquoted; any other name is quoted by Postgres's `quote_ident()`.
+ */
+export const formatTemplateGrantee = (grantee: string) =>
+  GRANTEE_KEYWORDS.includes(grantee.toLowerCase())
+    ? literal(grantee.toLowerCase())
+    : `quote_ident(${literal(grantee)})`

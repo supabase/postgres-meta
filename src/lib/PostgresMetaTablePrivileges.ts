@@ -1,6 +1,6 @@
-import { ident } from 'pg-format'
+import { literal } from 'pg-format'
 import { DEFAULT_SYSTEM_SCHEMAS } from './constants.js'
-import { filterByList, filterByValue } from './helpers.js'
+import { filterByList, filterByValue, formatTemplateGrantee } from './helpers.js'
 import {
   PostgresMetaResult,
   PostgresTablePrivileges,
@@ -94,9 +94,9 @@ begin
 ${grants
   .map(
     ({ privilege_type, relation_id, grantee, is_grantable }) =>
-      `execute format('grant ${privilege_type} on table %s to ${
-        grantee.toLowerCase() === 'public' ? 'public' : ident(grantee)
-      } ${is_grantable ? 'with grant option' : ''}', ${relation_id}::regclass);`
+      `execute format(${literal(
+        `grant ${privilege_type} on table %s to %s ${is_grantable ? 'with grant option' : ''}`
+      )}, ${relation_id}::regclass, ${formatTemplateGrantee(grantee)});`
   )
   .join('\n')}
 end $$;
@@ -121,9 +121,9 @@ begin
 ${revokes
   .map(
     (revoke) =>
-      `execute format('revoke ${revoke.privilege_type} on table %s from ${
-        revoke.grantee.toLowerCase() === 'public' ? 'public' : ident(revoke.grantee)
-      }', ${revoke.relation_id}::regclass);`
+      `execute format(${literal(
+        `revoke ${revoke.privilege_type} on table %s from %s`
+      )}, ${revoke.relation_id}::regclass, ${formatTemplateGrantee(revoke.grantee)});`
   )
   .join('\n')}
 end $$;

@@ -363,3 +363,80 @@ test('revoke & grant column privileges w/ quoted column name', async () => {
     throw new Error(res.payload)
   }
 })
+
+test.each([
+  { grantee: `r'"%s`, quoted: `"r'""%s"` },
+  { grantee: 'window', quoted: '"window"' },
+])('grant & revoke column privileges w/ grantee $grantee', async ({ grantee, quoted }) => {
+  let res = await app.inject({
+    method: 'POST',
+    path: '/query',
+    payload: { query: `create role ${quoted};` },
+  })
+  if (res.json().error) {
+    throw new Error(res.payload)
+  }
+
+  res = await app.inject({ method: 'GET', path: '/column-privileges' })
+  const { column_id } = res
+    .json<PostgresColumnPrivileges[]>()
+    .find(
+      ({ relation_schema, relation_name, column_name }) =>
+        relation_schema === 'public' && relation_name === 'todos' && column_name === 'details'
+    )!
+
+  res = await app.inject({
+    method: 'POST',
+    path: '/column-privileges',
+    payload: [{ column_id, grantee, privilege_type: 'SELECT' }],
+  })
+  expect(res.statusCode).toBe(200)
+  expect(
+    res
+      .json<PostgresColumnPrivileges[]>()[0]
+      .privileges.filter((p) => p.grantee === grantee)
+      .map((p) => p.privilege_type)
+  ).toEqual(['SELECT'])
+
+  res = await app.inject({
+    method: 'DELETE',
+    path: '/column-privileges',
+    payload: [{ column_id, grantee, privilege_type: 'SELECT' }],
+  })
+  expect(res.statusCode).toBe(200)
+  expect(
+    res.json<PostgresColumnPrivileges[]>()[0].privileges.filter((p) => p.grantee === grantee)
+  ).toEqual([])
+
+  res = await app.inject({
+    method: 'POST',
+    path: '/query',
+    payload: { query: `drop role ${quoted};` },
+  })
+  if (res.json().error) {
+    throw new Error(res.payload)
+  }
+})
+
+test('column privileges grantee cannot break out of the statement', async () => {
+  let res = await app.inject({ method: 'GET', path: '/column-privileges' })
+  const { column_id } = res
+    .json<PostgresColumnPrivileges[]>()
+    .find(
+      ({ relation_schema, relation_name, column_name }) =>
+        relation_schema === 'public' && relation_name === 'todos' && column_name === 'details'
+    )!
+
+  // Were the quote to close the format() string, the subquery would run and
+  // the error would name the role "xpostgres".
+  const grantee = `x'||(select current_user)||'`
+  for (const method of ['POST', 'DELETE'] as const) {
+    res = await app.inject({
+      method,
+      path: '/column-privileges',
+      payload: [{ column_id, grantee, privilege_type: 'SELECT' }],
+    })
+    expect(res.statusCode).toBe(400)
+    expect(res.json()).toEqual({ error: `role "${grantee}" does not exist` })
+  }
+})
