@@ -376,12 +376,14 @@ test('revoke & grant table privileges w/ quoted table name', async () => {
   }
 })
 
-test('grant & revoke table privileges w/ special characters in grantee', async () => {
-  const grantee = `r'"%s`
+test.each([
+  { grantee: `r'"%s`, quoted: `"r'""%s"` },
+  { grantee: 'window', quoted: '"window"' },
+])('grant & revoke table privileges w/ grantee $grantee', async ({ grantee, quoted }) => {
   let res = await app.inject({
     method: 'POST',
     path: '/query',
-    payload: { query: `create role "r'""%s";` },
+    payload: { query: `create role ${quoted};` },
   })
   if (res.json().error) {
     throw new Error(res.payload)
@@ -418,7 +420,7 @@ test('grant & revoke table privileges w/ special characters in grantee', async (
   res = await app.inject({
     method: 'POST',
     path: '/query',
-    payload: { query: `drop role "r'""%s";` },
+    payload: { query: `drop role ${quoted};` },
   })
   if (res.json().error) {
     throw new Error(res.payload)

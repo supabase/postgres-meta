@@ -56,11 +56,10 @@ where a.attrelid = ${literal(relationId)}
   and a.attnum = ${literal(columnNumber)}
 into col;
 execute format(
-  ${literal(
-    `grant ${privilege_type} (%I) on %s to ${formatTemplateGrantee(grantee)} ${is_grantable ? 'with grant option' : ''}`
-  )},
+  ${literal(`grant ${privilege_type} (%I) on %s to %s ${is_grantable ? 'with grant option' : ''}`)},
   col.attname,
-  col.attrelid::regclass
+  col.attrelid::regclass,
+  ${formatTemplateGrantee(grantee)}
 );`
   })
   .join('\n')}
@@ -96,9 +95,10 @@ where a.attrelid = ${literal(relationId)}
   and a.attnum = ${literal(columnNumber)}
 into col;
 execute format(
-  ${literal(`revoke ${privilege_type} (%I) on %s from ${formatTemplateGrantee(grantee)}`)},
+  ${literal(`revoke ${privilege_type} (%I) on %s from %s`)},
   col.attname,
-  col.attrelid::regclass
+  col.attrelid::regclass,
+  ${formatTemplateGrantee(grantee)}
 );`
   })
   .join('\n')}

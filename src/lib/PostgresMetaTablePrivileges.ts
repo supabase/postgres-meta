@@ -95,8 +95,8 @@ ${grants
   .map(
     ({ privilege_type, relation_id, grantee, is_grantable }) =>
       `execute format(${literal(
-        `grant ${privilege_type} on table %s to ${formatTemplateGrantee(grantee)} ${is_grantable ? 'with grant option' : ''}`
-      )}, ${relation_id}::regclass);`
+        `grant ${privilege_type} on table %s to %s ${is_grantable ? 'with grant option' : ''}`
+      )}, ${relation_id}::regclass, ${formatTemplateGrantee(grantee)});`
   )
   .join('\n')}
 end $$;
@@ -122,8 +122,8 @@ ${revokes
   .map(
     (revoke) =>
       `execute format(${literal(
-        `revoke ${revoke.privilege_type} on table %s from ${formatTemplateGrantee(revoke.grantee)}`
-      )}, ${revoke.relation_id}::regclass);`
+        `revoke ${revoke.privilege_type} on table %s from %s`
+      )}, ${revoke.relation_id}::regclass, ${formatTemplateGrantee(revoke.grantee)});`
   )
   .join('\n')}
 end $$;
