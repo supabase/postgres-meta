@@ -312,3 +312,91 @@ EXECUTE FUNCTION "MySchema"."my_trigger_function"();
 
   await pgMeta.query('drop schema "MySchema" cascade;')
 })
+
+const TRUNCATE_TEST_SETUP = `
+create schema trunc_test;
+create function trunc_test.trunc_f() returns trigger language plpgsql as 'begin return null; end';
+create table trunc_test.t();
+create trigger tr_truncate before truncate on trunc_test.t execute function trunc_test.trunc_f();
+create trigger tr_insert_or_truncate after insert or truncate on trunc_test.t execute function trunc_test.trunc_f();
+`
+
+test('list truncate triggers', async () => {
+  // information_schema.triggers has no rows for TRUNCATE events
+  await pgMeta.query(TRUNCATE_TEST_SETUP)
+  try {
+    const listed = await pgMeta.triggers.list({ includedSchemas: ['trunc_test'] })
+    const triggers = listed.data
+      ?.map(({ id, table_id, ...trigger }) => trigger)
+      .sort((a, b) => a.name.localeCompare(b.name))
+    expect(triggers).toMatchInlineSnapshot(`
+      [
+        {
+          "activation": "AFTER",
+          "condition": null,
+          "enabled_mode": "ORIGIN",
+          "events": [
+            "INSERT",
+            "TRUNCATE",
+          ],
+          "function_args": [],
+          "function_name": "trunc_f",
+          "function_schema": "trunc_test",
+          "name": "tr_insert_or_truncate",
+          "orientation": "STATEMENT",
+          "schema": "trunc_test",
+          "table": "t",
+        },
+        {
+          "activation": "BEFORE",
+          "condition": null,
+          "enabled_mode": "ORIGIN",
+          "events": [
+            "TRUNCATE",
+          ],
+          "function_args": [],
+          "function_name": "trunc_f",
+          "function_schema": "trunc_test",
+          "name": "tr_truncate",
+          "orientation": "STATEMENT",
+          "schema": "trunc_test",
+          "table": "t",
+        },
+      ]
+    `)
+  } finally {
+    await pgMeta.query('drop schema if exists trunc_test cascade;')
+  }
+})
+
+test('retrieve a truncate trigger by name', async () => {
+  await pgMeta.query(TRUNCATE_TEST_SETUP)
+  try {
+    const retrieved = await pgMeta.triggers.retrieve({
+      name: 'tr_truncate',
+      table: 't',
+      schema: 'trunc_test',
+    })
+    expect(retrieved.error).toBeNull()
+    const { id, table_id, ...trigger } = retrieved.data ?? {}
+    expect(trigger).toMatchInlineSnapshot(`
+      {
+        "activation": "BEFORE",
+        "condition": null,
+        "enabled_mode": "ORIGIN",
+        "events": [
+          "TRUNCATE",
+        ],
+        "function_args": [],
+        "function_name": "trunc_f",
+        "function_schema": "trunc_test",
+        "name": "tr_truncate",
+        "orientation": "STATEMENT",
+        "schema": "trunc_test",
+        "table": "t",
+      }
+    `)
+  } finally {
+    await pgMeta.query('drop schema if exists trunc_test cascade;')
+  }
+})
