@@ -50,6 +50,6 @@ WHERE
   ${props.schemaFilter ? `n.nspname ${props.schemaFilter}` : 'true'}
   ${props.idsFilter ? `AND pol.oid ${props.idsFilter}` : ''}
   ${props.functionNameIdentifierFilter ? `AND (c.relname || '.' || pol.polname) ${props.functionNameIdentifierFilter}` : ''}
-${props.limit ? `limit ${literal(props.limit)}` : ''}
-${props.offset ? `offset ${literal(props.offset)}` : ''}
+${props.limit !== undefined ? `limit ${literal(props.limit)}` : ''}
+${props.offset !== undefined ? `offset ${literal(props.offset)}` : ''}
 `
