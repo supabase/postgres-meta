@@ -40,6 +40,6 @@ WHERE
   -- The pg_ prefix is also reserved.
   ${!props.includeDefaultRoles ? `AND NOT pg_catalog.starts_with(rolname, 'pg_')` : ''}
   ${props.nameFilter ? `AND rolname ${props.nameFilter}` : ''}
-${props.limit ? `limit ${literal(props.limit)}` : ''}
-${props.offset ? `offset ${literal(props.offset)}` : ''}
+${props.limit !== undefined ? `limit ${literal(props.limit)}` : ''}
+${props.offset !== undefined ? `offset ${literal(props.offset)}` : ''}
 `
