@@ -15,6 +15,6 @@ FROM
 WHERE
   true
   ${props.nameFilter ? `AND e.name ${props.nameFilter}` : ''}
-${props.limit ? `limit ${literal(props.limit)}` : ''}
-${props.offset ? `offset ${literal(props.offset)}` : ''}
+${props.limit !== undefined ? `limit ${literal(props.limit)}` : ''}
+${props.offset !== undefined ? `offset ${literal(props.offset)}` : ''}
 `
