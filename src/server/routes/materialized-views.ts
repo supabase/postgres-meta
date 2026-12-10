@@ -17,8 +17,8 @@ const route: FastifyPluginAsyncTypebox = async (fastify) => {
         querystring: Type.Object({
           included_schemas: Type.Optional(Type.String()),
           excluded_schemas: Type.Optional(Type.String()),
-          limit: Type.Optional(Type.Integer()),
-          offset: Type.Optional(Type.Integer()),
+          limit: Type.Optional(Type.Integer({ minimum: 0 })),
+          offset: Type.Optional(Type.Integer({ minimum: 0 })),
           include_columns: Type.Optional(Type.Boolean()),
         }),
         response: {

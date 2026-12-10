@@ -28,8 +28,8 @@ export default async (fastify: FastifyInstance) => {
         }),
         querystring: Type.Object({
           include_system_schemas: Type.Optional(Type.String()),
-          limit: Type.Optional(Type.String()),
-          offset: Type.Optional(Type.String()),
+          limit: Type.Optional(Type.Integer({ minimum: 0 })),
+          offset: Type.Optional(Type.Integer({ minimum: 0 })),
         }),
         response: {
           200: Type.Array(postgresRoleSchema),

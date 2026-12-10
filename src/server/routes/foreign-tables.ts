@@ -15,8 +15,8 @@ const route: FastifyPluginAsyncTypebox = async (fastify) => {
           'x-pg-application-name': Type.Optional(Type.String()),
         }),
         querystring: Type.Object({
-          limit: Type.Optional(Type.Integer()),
-          offset: Type.Optional(Type.Integer()),
+          limit: Type.Optional(Type.Integer({ minimum: 0 })),
+          offset: Type.Optional(Type.Integer({ minimum: 0 })),
           include_columns: Type.Optional(Type.Boolean()),
         }),
         response: {
