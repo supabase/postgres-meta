@@ -180,7 +180,7 @@ export const init: (config: PoolConfig) => {
                     const lines = sql.split('\n')
                     let currentOffset = 0
                     for (let i = 0; i < lines.length; i++) {
-                      if (currentOffset + lines[i].length > position) {
+                      if (currentOffset + lines[i].length >= position) {
                         line = lines[i]
                         lineNumber = i + 1 // 1-based
                         lineOffset = position - currentOffset
