@@ -592,6 +592,32 @@ test('line position error', async () => {
   `)
 })
 
+test('line position error at end of input', async () => {
+  // Postgres puts the position of an "end of input" error just past the last
+  // character, so it is on the last line, like psql shows it.
+  let res = await app.inject({
+    method: 'POST',
+    path: '/query',
+    payload: { query: 'SELECT 1 +' },
+  })
+  expect(res.json().formattedError).toBe(
+    'ERROR:  42601: syntax error at end of input\n' +
+      'LINE 1: SELECT 1 +\n' +
+      '                  ^\n'
+  )
+
+  res = await app.inject({
+    method: 'POST',
+    path: '/query',
+    payload: { query: 'SELECT 1;\nSELECT 2 +' },
+  })
+  expect(res.json().formattedError).toBe(
+    'ERROR:  42601: syntax error at end of input\n' +
+      'LINE 2: SELECT 2 +\n' +
+      '                  ^\n'
+  )
+})
+
 test('error with additional details', async () => {
   // This query will generate an error with details
   const res = await app.inject({
