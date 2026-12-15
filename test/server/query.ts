@@ -507,6 +507,16 @@ CREATE TABLE table_name (
   `)
 })
 
+test('parser returns 400 for invalid SQL', async () => {
+  const res = await app.inject({
+    method: 'POST',
+    path: '/query/parse',
+    payload: { query: 'SELEC 1' },
+  })
+  expect(res.statusCode).toBe(400)
+  expect(res.json()).toEqual({ error: 'syntax error at or near "SELEC"' })
+})
+
 test('formatter', async () => {
   const res = await app.inject({
     method: 'POST',

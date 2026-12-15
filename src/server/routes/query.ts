@@ -65,7 +65,7 @@ export default async (fastify: FastifyInstance) => {
     Body: { query: string }
   }>('/parse', async (request, reply) => {
     errorOnEmptyQuery(request)
-    const { data, error } = Parser.Parse(request.body.query)
+    const { data, error } = await Parser.Parse(request.body.query)
 
     if (error) {
       request.log.error({ error, request: extractRequestForLogging(request) })
