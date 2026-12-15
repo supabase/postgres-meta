@@ -44,6 +44,18 @@ test('generator routes with includedSchemas parameter', async () => {
   expect(res.body).toContain('Database = {}')
 })
 
+test('generator routes treat an empty included_schemas as no filter', async () => {
+  const { body: unfiltered } = await app.inject({ method: 'GET', path: '/generators/typescript' })
+  const { statusCode, body } = await app.inject({
+    method: 'GET',
+    path: '/generators/typescript',
+    query: { included_schemas: '' },
+  })
+  expect(statusCode).toBe(200)
+  expect(body).not.toContain('Database = {}')
+  expect(body).toBe(unfiltered)
+})
+
 test('invalid generator route', async () => {
   const res = await app.inject({
     method: 'GET',

@@ -37,8 +37,13 @@ export default (language: TypegenLanguage) => async (fastify: FastifyInstance) =
     const config = createConnectionConfig(request)
     const excludedSchemas =
       request.query.excluded_schemas?.split(',').map((schema) => schema.trim()) ?? []
+    // An empty name matches no schema, so `included_schemas=` would otherwise
+    // filter out every schema instead of none.
     const includedSchemas =
-      request.query.included_schemas?.split(',').map((schema) => schema.trim()) ?? []
+      request.query.included_schemas
+        ?.split(',')
+        .map((schema) => schema.trim())
+        .filter(Boolean) ?? []
     let options: OptionValues
     try {
       options = declaredOptions(language, {
