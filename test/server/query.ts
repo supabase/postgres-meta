@@ -148,7 +148,7 @@ test('parser select statements', async () => {
           },
         },
       ],
-      "version": 170004,
+      "version": 170007,
     }
   `)
 })
@@ -166,7 +166,7 @@ test('parser comments', async () => {
   expect(res.json()).toMatchInlineSnapshot(`
     {
       "stmts": [],
-      "version": 170004,
+      "version": 170007,
     }
   `)
 })
@@ -194,7 +194,7 @@ create schema if not exists test_schema;
           "stmt_len": 40,
         },
       ],
-      "version": 170004,
+      "version": 170007,
     }
   `)
 })
@@ -487,7 +487,7 @@ CREATE TABLE table_name (
           "stmt_len": 283,
         },
       ],
-      "version": 170004,
+      "version": 170007,
     }
   `)
 
