@@ -33,6 +33,15 @@ test('generate-types mode: typescript matches the route and ends in one newline'
   expect(stdout.endsWith('\n\n')).toBe(false)
 }, 120_000)
 
+test('generate-types mode: an empty PG_META_GENERATE_TYPES_INCLUDED_SCHEMAS includes every schema', async () => {
+  const { stdout } = await generateOnce('typescript', {
+    PG_META_GENERATE_TYPES_INCLUDED_SCHEMAS: '',
+  })
+  const { body } = await app.inject({ method: 'GET', path: '/generators/typescript' })
+  expect(stdout).not.toContain('Database = {}')
+  expect(stdout).toBe(body)
+}, 120_000)
+
 test('generate-types mode: an out-of-process language fails before connecting', async () => {
   // An unreachable database, so the test fails if the check runs after the
   // connection.
