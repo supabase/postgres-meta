@@ -14,9 +14,9 @@ const DEFAULT_FORMATTER_OPTIONS = {
 /**
  * Parses a SQL string into an AST.
  */
-export function Parse(sql: string): ParseReturnValues {
+export async function Parse(sql: string): Promise<ParseReturnValues> {
   try {
-    const data = parse(sql)
+    const data = await parse(sql)
 
     return { data, error: null }
   } catch (error) {
