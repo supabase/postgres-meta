@@ -1,16 +1,25 @@
 import { literal } from 'pg-format'
 
-export const coalesceRowsToArray = (source: string, filter: string) => {
+/**
+ * Aggregates the rows of `source` into one array per `foreignKey`, so a list of
+ * parents can join it once. A correlated subquery per parent row would scan all
+ * of `source` for every parent. Pair it with `selectRowsArray(source)`.
+ */
+export const joinRowsArray = (source: string, foreignKey: string, parentKey: string) => {
   return `
-COALESCE(
-  (
-    SELECT
-      array_agg(row_to_json(${source})) FILTER (WHERE ${filter})
-    FROM
-      ${source}
-  ),
-  '{}'
-) AS ${source}`
+LEFT JOIN (
+  SELECT
+    ${foreignKey},
+    array_agg(row_to_json(${source})) AS ${source}
+  FROM
+    ${source}
+  GROUP BY
+    ${foreignKey}
+) AS ${source}_agg ON ${source}_agg.${foreignKey} = ${parentKey}`
+}
+
+export const selectRowsArray = (source: string) => {
+  return `COALESCE(${source}_agg.${source}, '{}') AS ${source}`
 }
 
 export const filterByList = (
