@@ -151,6 +151,6 @@ from
     group by
       t1.oid
   ) f_args on f_args.oid = f.oid
-${props.limit ? `limit ${literal(props.limit)}` : ''}
-${props.offset ? `offset ${literal(props.offset)}` : ''}
+${props.limit !== undefined ? `limit ${literal(props.limit)}` : ''}
+${props.offset !== undefined ? `offset ${literal(props.offset)}` : ''}
 `

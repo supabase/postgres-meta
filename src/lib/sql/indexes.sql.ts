@@ -46,6 +46,6 @@ SELECT
     ${props.idsFilter ? `AND idx.indexrelid ${props.idsFilter}` : ''}
   GROUP BY
     idx.indexrelid, idx.indrelid, n.nspname, idx.indnatts, idx.indnkeyatts, idx.indisunique, idx.indisprimary, idx.indisexclusion, idx.indimmediate, idx.indisclustered, idx.indisvalid, idx.indcheckxmin, idx.indisready, idx.indislive, idx.indisreplident, idx.indkey, idx.indcollation, idx.indclass, idx.indoption, idx.indexprs, idx.indpred, ix.indexdef, am.amname
-${props.limit ? `limit ${literal(props.limit)}` : ''}
-${props.offset ? `offset ${literal(props.offset)}` : ''}
+${props.limit !== undefined ? `limit ${literal(props.limit)}` : ''}
+${props.offset !== undefined ? `offset ${literal(props.offset)}` : ''}
 `

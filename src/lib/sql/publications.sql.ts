@@ -43,6 +43,6 @@ FROM
 WHERE
   ${props.idsFilter ? `p.oid ${props.idsFilter}` : 'true'}
   ${props.nameFilter ? `AND p.pubname ${props.nameFilter}` : ''}
-${props.limit ? `limit ${literal(props.limit)}` : ''}
-${props.offset ? `offset ${literal(props.offset)}` : ''}
+${props.limit !== undefined ? `limit ${literal(props.limit)}` : ''}
+${props.offset !== undefined ? `offset ${literal(props.offset)}` : ''}
 `
