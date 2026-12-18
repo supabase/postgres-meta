@@ -38,7 +38,7 @@ if (PG_META_DB_SSL_ROOT_CERT) {
 export const EXPORT_DOCS = process.env.PG_META_EXPORT_DOCS === 'true'
 export const GENERATE_TYPES = process.env.PG_META_GENERATE_TYPES
 export const GENERATE_TYPES_INCLUDED_SCHEMAS = GENERATE_TYPES
-  ? (process.env.PG_META_GENERATE_TYPES_INCLUDED_SCHEMAS?.split(',') ?? [])
+  ? (process.env.PG_META_GENERATE_TYPES_INCLUDED_SCHEMAS?.split(',').filter(Boolean) ?? [])
   : []
 export const GENERATE_TYPES_DEFAULT_SCHEMA =
   process.env.PG_META_GENERATE_TYPES_DEFAULT_SCHEMA || 'public'
