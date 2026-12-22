@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
+import { PostgresMeta } from '../../src/lib'
 import { PostgresTablePrivileges } from '../../src/lib/types'
+import { pgMeta } from '../lib/utils'
 import { app } from './utils'
 
 test('list table privileges', async () => {
@@ -444,5 +446,35 @@ test('table privileges grantee cannot break out of the statement', async () => {
     })
     expect(res.statusCode).toBe(400)
     expect(res.json()).toEqual({ error: `role "${grantee}" does not exist` })
+  }
+})
+
+test('list table privileges as a role that does not own the table', async () => {
+  const setup = await pgMeta.query(`
+    create role table_privileges_reader login password 'reader';
+    grant select on table public.todos to table_privileges_reader;
+  `)
+  expect(setup.error).toBeNull()
+
+  const reader = new PostgresMeta({
+    max: 1,
+    connectionString: 'postgresql://table_privileges_reader:reader@localhost:5432/postgres',
+  })
+  try {
+    const { data, error } = await reader.tablePrivileges.list()
+    expect(error).toBeNull()
+    const todos = data!.find(({ schema, name }) => schema === 'public' && name === 'todos')
+    expect(todos?.privileges).toContainEqual({
+      grantee: 'table_privileges_reader',
+      grantor: 'postgres',
+      is_grantable: false,
+      privilege_type: 'SELECT',
+    })
+  } finally {
+    await reader.end()
+    await pgMeta.query(`
+      revoke select on table public.todos from table_privileges_reader;
+      drop role table_privileges_reader;
+    `)
   }
 })
