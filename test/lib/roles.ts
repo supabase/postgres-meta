@@ -258,3 +258,29 @@ test('retrieve, create, update, delete', async () => {
     },
   })
 })
+
+test('keeps commas in config values of non-list parameters', async () => {
+  const created = await pgMeta.roles.create({
+    name: 'r_config_commas',
+    config: { 'pgrst.db_schemas': 'public, graphql_public' },
+  })
+  expect(created.error).toBeNull()
+  expect(created.data!.config).toEqual({ 'pgrst.db_schemas': 'public, graphql_public' })
+
+  const updated = await pgMeta.roles.update(created.data!.id, {
+    config: [{ op: 'add', path: 'application_name', value: 'api, worker' }],
+  })
+  await pgMeta.roles.remove(created.data!.id)
+  expect(updated.error).toBeNull()
+  expect(updated.data!.config).toMatchObject({ application_name: 'api, worker' })
+})
+
+test('keeps quoted items of list config values', async () => {
+  const searchPath = '"$user", public, "a,b"'
+  const { data: role } = await pgMeta.roles.create({ name: 'r_config_quoted' })
+  const updated = await pgMeta.roles.update(role!.id, {
+    config: [{ op: 'add', path: 'search_path', value: searchPath }],
+  })
+  await pgMeta.roles.remove(role!.id)
+  expect(updated.data!.config).toEqual({ search_path: searchPath })
+})

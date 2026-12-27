@@ -8,16 +8,32 @@ import {
 } from './types.js'
 import { filterByValue } from './helpers.js'
 
-// GUC_LIST_INPUT parameters (e.g. search_path) expect a comma-separated list of
-// individually-quoted values, not the whole comma-containing string as one literal -
-// escape each list item separately so multi-value configs round-trip correctly.
-const literalConfigValue = (value: string | null): string =>
-  value === null
-    ? literal(value)
-    : value
-        .split(',')
-        .map((part) => literal(part.trim()))
-        .join(',')
+// Parameters that take a list of quoted values (variable_is_guc_list_quote in PostgreSQL).
+// Any other value is a single string, commas included.
+const LIST_QUOTE_PARAMS = [
+  'local_preload_libraries',
+  'output_plugin_libraries',
+  'search_path',
+  'session_preload_libraries',
+  'shared_preload_libraries',
+  'temp_tablespaces',
+  'unix_socket_directories',
+]
+
+const literalConfigValue = (name: string, value: string | null): string => {
+  if (value === null || !LIST_QUOTE_PARAMS.includes(name.toLowerCase())) {
+    return literal(value)
+  }
+  // Items can arrive already quoted, as in the stored form of search_path: "$user", public
+  const items = value.match(/\s*"(?:[^"]|"")*"|[^,]+/g) ?? ['']
+  return items
+    .map((item) => {
+      const part = item.trim()
+      const quoted = /^"(.*)"$/.exec(part)
+      return literal(quoted ? quoted[1].replaceAll('""', '"') : part)
+    })
+    .join(',')
+}
 
 export function changeRoleConfig2Object(config: string[]) {
   if (!config) {
@@ -136,7 +152,7 @@ export default class PostgresMetaRoles {
           if (!k || !v) {
             return ''
           }
-          return `ALTER ROLE ${ident(name)} SET ${ident(k)} = ${literalConfigValue(v)};`
+          return `ALTER ROLE ${ident(name)} SET ${ident(k)} = ${literalConfigValue(k, v)};`
         })
         .join('\n')
     }
@@ -234,7 +250,7 @@ COMMIT;`
         switch (op) {
           case 'add':
           case 'replace':
-            return `ALTER ROLE ${ident(old!.name)} SET ${ident(k)} = ${literalConfigValue(v)};`
+            return `ALTER ROLE ${ident(old!.name)} SET ${ident(k)} = ${literalConfigValue(k, v)};`
           case 'remove':
             return `ALTER ROLE ${ident(old!.name)} RESET ${ident(k)};`
           default:
