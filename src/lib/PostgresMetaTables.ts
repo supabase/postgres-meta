@@ -1,6 +1,6 @@
 import { ident, literal } from 'pg-format'
 import { DEFAULT_SYSTEM_SCHEMAS } from './constants.js'
-import { coalesceRowsToArray, filterByValue, filterByList } from './helpers.js'
+import { joinRowsArray, selectRowsArray, filterByValue, filterByList } from './helpers.js'
 import {
   PostgresMetaResult,
   PostgresTable,
@@ -263,6 +263,8 @@ const generateEnrichedTablesSql = ({
 with tables as (${TABLES_SQL({ schemaFilter, tableIdentifierFilter, idsFilter, limit, offset })})
   ${includeColumns ? `, columns as (${COLUMNS_SQL({ schemaFilter, tableIdFilter: idsFilter, tableIdentifierFilter: tableIdentifierFilter })})` : ''}
 select
-  *
-  ${includeColumns ? `, ${coalesceRowsToArray('columns', 'columns.table_id = tables.id')}` : ''}
-from tables`
+  tables.*
+  ${includeColumns ? `, ${selectRowsArray('columns')}` : ''}
+from tables
+${includeColumns ? joinRowsArray('columns', 'table_id', 'tables.id') : ''}
+order by tables.id`

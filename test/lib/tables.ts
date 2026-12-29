@@ -254,6 +254,25 @@ test('list tables with included schemas', async () => {
   })
 })
 
+test('list tables with columns attaches each table its own columns, ordered by id', async () => {
+  const res = await pgMeta.tables.list({ includedSchemas: ['public'] })
+  expect(res.error).toBeNull()
+
+  const tables = res.data!
+  const ids = tables.map(({ id }) => id)
+  expect(ids).toEqual([...ids].sort((a, b) => a - b))
+
+  const columns = await pgMeta.columns.list({ includedSchemas: ['public'] })
+  expect(columns.error).toBeNull()
+  for (const table of tables) {
+    const expected = columns
+      .data!.filter(({ table_id }) => table_id === table.id)
+      .map(({ name }) => name)
+      .sort()
+    expect(table.columns!.map(({ name }) => name).sort()).toEqual(expected)
+  }
+})
+
 test('list tables with excluded schemas', async () => {
   let res = await pgMeta.tables.list({
     excludedSchemas: ['public'],

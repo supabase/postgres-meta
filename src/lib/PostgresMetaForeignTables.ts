@@ -1,4 +1,4 @@
-import { coalesceRowsToArray, filterByList, filterByValue } from './helpers.js'
+import { joinRowsArray, selectRowsArray, filterByList, filterByValue } from './helpers.js'
 import { PostgresMetaResult, PostgresForeignTable } from './types.js'
 import { FOREIGN_TABLES_SQL } from './sql/foreign_tables.sql.js'
 import { COLUMNS_SQL } from './sql/columns.sql.js'
@@ -114,10 +114,8 @@ const generateEnrichedForeignTablesSql = ({
 with foreign_tables as (${FOREIGN_TABLES_SQL({ schemaFilter, tableIdentifierFilter, limit, offset })})
   ${includeColumns ? `, columns as (${COLUMNS_SQL({ schemaFilter, tableIdentifierFilter, tableIdFilter: idsFilter })})` : ''}
 select
-  *
-  ${
-    includeColumns
-      ? `, ${coalesceRowsToArray('columns', 'columns.table_id = foreign_tables.id')}`
-      : ''
-  }
-from foreign_tables`
+  foreign_tables.*
+  ${includeColumns ? `, ${selectRowsArray('columns')}` : ''}
+from foreign_tables
+${includeColumns ? joinRowsArray('columns', 'table_id', 'foreign_tables.id') : ''}
+order by foreign_tables.id`

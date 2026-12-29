@@ -1,4 +1,4 @@
-import { filterByList, coalesceRowsToArray, filterByValue } from './helpers.js'
+import { filterByList, joinRowsArray, selectRowsArray, filterByValue } from './helpers.js'
 import { PostgresMetaResult, PostgresMaterializedView } from './types.js'
 import { MATERIALIZED_VIEWS_SQL } from './sql/materialized_views.sql.js'
 import { COLUMNS_SQL } from './sql/columns.sql.js'
@@ -100,10 +100,8 @@ const generateEnrichedMaterializedViewsSql = ({
 with materialized_views as (${MATERIALIZED_VIEWS_SQL({ schemaFilter, limit, offset, materializedViewIdentifierFilter, idsFilter })})
   ${includeColumns ? `, columns as (${COLUMNS_SQL({ schemaFilter, limit, offset, tableIdentifierFilter: materializedViewIdentifierFilter, tableIdFilter: idsFilter })})` : ''}
 select
-  *
-  ${
-    includeColumns
-      ? `, ${coalesceRowsToArray('columns', 'columns.table_id = materialized_views.id')}`
-      : ''
-  }
-from materialized_views`
+  materialized_views.*
+  ${includeColumns ? `, ${selectRowsArray('columns')}` : ''}
+from materialized_views
+${includeColumns ? joinRowsArray('columns', 'table_id', 'materialized_views.id') : ''}
+order by materialized_views.id`
