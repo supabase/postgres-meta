@@ -3,6 +3,11 @@ import * as Sentry from '@sentry/node'
 import { parse as parseArray } from 'postgres-array'
 import { PostgresMetaResult, PoolConfig } from './types.js'
 
+const parseFloatSafe = (x: string) => {
+  const asNumber = parseFloat(x)
+  return Number.isFinite(asNumber) ? asNumber : x
+}
+
 pg.types.setTypeParser(pg.types.builtins.INT8, (x) => {
   const asNumber = Number(x)
   if (Number.isSafeInteger(asNumber)) {
@@ -11,6 +16,10 @@ pg.types.setTypeParser(pg.types.builtins.INT8, (x) => {
     return x
   }
 })
+pg.types.setTypeParser(pg.types.builtins.FLOAT4, parseFloatSafe)
+pg.types.setTypeParser(pg.types.builtins.FLOAT8, parseFloatSafe)
+pg.types.setTypeParser(1021, (x) => parseArray(x, parseFloatSafe)) // _float4
+pg.types.setTypeParser(1022, (x) => parseArray(x, parseFloatSafe)) // _float8
 pg.types.setTypeParser(pg.types.builtins.DATE, (x) => x)
 pg.types.setTypeParser(pg.types.builtins.INTERVAL, (x) => x)
 pg.types.setTypeParser(pg.types.builtins.TIMESTAMP, (x) => x)

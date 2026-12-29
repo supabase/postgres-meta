@@ -573,6 +573,47 @@ test('return interval as string', async () => {
   `)
 })
 
+// issue: https://github.com/supabase/supabase/issues/55812
+test('return non-finite float4 and float8 values as strings', async () => {
+  const res = await app.inject({
+    method: 'POST',
+    path: '/query',
+    payload: {
+      query: `
+        SELECT
+          'NaN'::float4 AS float4_nan,
+          'Infinity'::float4 AS float4_inf,
+          '-Infinity'::float4 AS float4_neg_inf,
+          1.5::float4 AS float4_finite,
+          NULL::float4 AS float4_null,
+          'NaN'::float8 AS float8_nan,
+          'Infinity'::float8 AS float8_inf,
+          '-Infinity'::float8 AS float8_neg_inf,
+          1.5::float8 AS float8_finite,
+          NULL::float8 AS float8_null,
+          ARRAY['NaN'::float4, 'Infinity'::float4, '-Infinity'::float4, 1.5::float4, NULL::float4] AS float4_arr,
+          ARRAY['NaN'::float8, 'Infinity'::float8, '-Infinity'::float8, 1.5::float8, NULL::float8] AS float8_arr
+      `,
+    },
+  })
+  expect(res.json()).toEqual([
+    {
+      float4_nan: 'NaN',
+      float4_inf: 'Infinity',
+      float4_neg_inf: '-Infinity',
+      float4_finite: 1.5,
+      float4_null: null,
+      float8_nan: 'NaN',
+      float8_inf: 'Infinity',
+      float8_neg_inf: '-Infinity',
+      float8_finite: 1.5,
+      float8_null: null,
+      float4_arr: ['NaN', 'Infinity', '-Infinity', 1.5, null],
+      float8_arr: ['NaN', 'Infinity', '-Infinity', 1.5, null],
+    },
+  ])
+})
+
 test('line position error', async () => {
   const res = await app.inject({
     method: 'POST',
