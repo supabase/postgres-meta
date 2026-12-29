@@ -577,3 +577,18 @@ test('composite primary keys preserve order', async () => {
 
   await pgMeta.tables.remove(res.data!.id)
 })
+
+test('composite foreign key relationships pair columns by position', async () => {
+  await pgMeta.query(`
+    create table public.t_fk_parent (x int8, y int8, primary key (x, y));
+    create table public.t_fk_child (a int8, b int8, foreign key (a, b) references public.t_fk_parent (x, y));
+  `)
+  const child = await pgMeta.tables.retrieve({ name: 't_fk_child', schema: 'public' })
+  const parent = await pgMeta.tables.retrieve({ name: 't_fk_parent', schema: 'public' })
+  await pgMeta.query('drop table public.t_fk_child; drop table public.t_fk_parent;')
+
+  const pairs = (res: typeof child) =>
+    res.data!.relationships.map((r) => `${r.source_column_name} -> ${r.target_column_name}`).sort()
+  expect(pairs(child)).toEqual(['a -> x', 'b -> y'])
+  expect(pairs(parent)).toEqual(['a -> x', 'b -> y'])
+})
