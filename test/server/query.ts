@@ -148,7 +148,7 @@ test('parser select statements', async () => {
           },
         },
       ],
-      "version": 170004,
+      "version": 170007,
     }
   `)
 })
@@ -166,7 +166,7 @@ test('parser comments', async () => {
   expect(res.json()).toMatchInlineSnapshot(`
     {
       "stmts": [],
-      "version": 170004,
+      "version": 170007,
     }
   `)
 })
@@ -194,7 +194,7 @@ create schema if not exists test_schema;
           "stmt_len": 40,
         },
       ],
-      "version": 170004,
+      "version": 170007,
     }
   `)
 })
@@ -487,7 +487,7 @@ CREATE TABLE table_name (
           "stmt_len": 283,
         },
       ],
-      "version": 170004,
+      "version": 170007,
     }
   `)
 
@@ -505,6 +505,16 @@ CREATE TABLE table_name (
       name text
     );"
   `)
+})
+
+test('parser returns 400 for invalid SQL', async () => {
+  const res = await app.inject({
+    method: 'POST',
+    path: '/query/parse',
+    payload: { query: 'SELEC 1' },
+  })
+  expect(res.statusCode).toBe(400)
+  expect(res.json()).toEqual({ error: 'syntax error at or near "SELEC"' })
 })
 
 test('formatter', async () => {
