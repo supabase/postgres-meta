@@ -1017,3 +1017,35 @@ test('column with fully-qualified type', async () => {
 
   await pgMeta.query(`drop table public.t; drop schema s cascade;`)
 })
+
+test('list enum labels for enum, array, domain and domain array columns', async () => {
+  await pgMeta.query(`
+    create schema enum_labels_test;
+    create type enum_labels_test.mood as enum ('sad', 'ok', 'happy');
+    create domain enum_labels_test.mood_dom as enum_labels_test.mood;
+    create domain enum_labels_test.mood_arr_dom as enum_labels_test.mood[];
+    create table enum_labels_test.t (
+      a enum_labels_test.mood,
+      b enum_labels_test.mood[],
+      c enum_labels_test.mood_dom,
+      d enum_labels_test.mood_arr_dom,
+      e int,
+      f int check (f > 0)
+    );
+  `)
+
+  try {
+    const res = await pgMeta.columns.list({ includedSchemas: ['enum_labels_test'] })
+    const columns = [...(res.data ?? [])].sort((x, y) => x.ordinal_position - y.ordinal_position)
+    expect(columns.map(({ name, enums, check }) => ({ name, enums, check }))).toEqual([
+      { name: 'a', enums: ['sad', 'ok', 'happy'], check: null },
+      { name: 'b', enums: ['sad', 'ok', 'happy'], check: null },
+      { name: 'c', enums: ['sad', 'ok', 'happy'], check: null },
+      { name: 'd', enums: ['sad', 'ok', 'happy'], check: null },
+      { name: 'e', enums: [], check: null },
+      { name: 'f', enums: [], check: 'f > 0' },
+    ])
+  } finally {
+    await pgMeta.query(`drop schema enum_labels_test cascade`)
+  }
+})
