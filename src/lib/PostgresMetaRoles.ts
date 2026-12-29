@@ -25,7 +25,7 @@ const literalConfigValue = (name: string, value: string | null): string => {
     return literal(value)
   }
   // Items can arrive already quoted, as in the stored form of search_path: "$user", public
-  const items = value.match(/\s*"(?:[^"]|"")*"|[^,]+/g) ?? ['']
+  const items = value.match(/\s*"(?:[^"]|"")*"\s*|[^,]+/g) ?? ['']
   return items
     .map((item) => {
       const part = item.trim()

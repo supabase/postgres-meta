@@ -281,6 +281,11 @@ test('keeps quoted items of list config values', async () => {
   const updated = await pgMeta.roles.update(role!.id, {
     config: [{ op: 'add', path: 'search_path', value: searchPath }],
   })
-  await pgMeta.roles.remove(role!.id)
   expect(updated.data!.config).toEqual({ search_path: searchPath })
+
+  const spaced = await pgMeta.roles.update(role!.id, {
+    config: [{ op: 'replace', path: 'search_path', value: '"$user" , public , "a,b" ' }],
+  })
+  await pgMeta.roles.remove(role!.id)
+  expect(spaced.data!.config).toEqual({ search_path: searchPath })
 })
