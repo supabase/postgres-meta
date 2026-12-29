@@ -1,5 +1,17 @@
 # Contributing
 
+## Contribution workflow
+
+Before you open a pull request:
+
+1. **Open an issue first**, using one of the [issue templates](https://github.com/supabase/postgres-meta/issues/new/choose).
+2. **Wait for maintainer triage.** A maintainer adds the **`open-for-contribution`** label once the issue is ready to be worked on.
+3. **Open a pull request only after the label is set**, and link the issue with a closing keyword (for example `Closes #123`).
+
+Pull requests from external contributors that skip this get closed. Supabase members are exempt, so they can work from Linear tickets that are not public on GitHub.
+
+## Development
+
 ### Install deps
 
 - docker

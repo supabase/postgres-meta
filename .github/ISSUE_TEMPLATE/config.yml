@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contribution workflow
+    url: https://github.com/supabase/postgres-meta/blob/master/CONTRIBUTING.md
+    about: Read this before opening an issue or pull request. PRs must link an open issue labelled open-for-contribution.
+  - name: Supabase support
+    url: https://supabase.com/support
+    about: Get help with your Supabase project, account, billing, or hosted services.

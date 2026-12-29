@@ -1,0 +1,68 @@
+name: Bug report
+description: Report a reproducible problem with postgres-meta.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Open this issue **before** starting work. A maintainer adds the `open-for-contribution` label once it is triaged and ready. Pull requests from external contributors that don't link an open, `open-for-contribution` issue get closed. See [CONTRIBUTING.md](../blob/master/CONTRIBUTING.md).
+
+  - type: input
+    id: version
+    attributes:
+      label: postgres-meta version
+      description: Docker image tag or npm package version.
+      placeholder: v0.95.1
+    validations:
+      required: true
+
+  - type: input
+    id: postgres-version
+    attributes:
+      label: Postgres version
+      placeholder: '15.8'
+    validations:
+      required: true
+
+  - type: textarea
+    id: request
+    attributes:
+      label: Request or call
+      description: The route and payload, or the library call, that misbehaves.
+      render: shell
+      placeholder: GET /tables?included_schemas=public
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Response, error or log output. Remove secrets.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The smallest SQL schema and call sequence that shows the problem.
+      render: sql
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional context
+    validations:
+      required: false

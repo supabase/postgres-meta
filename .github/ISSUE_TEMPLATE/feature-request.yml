@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest an improvement or new capability for postgres-meta.
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Open this issue **before** starting work. A maintainer adds the `open-for-contribution` label once it is triaged and ready. Pull requests from external contributors that don't link an open, `open-for-contribution` issue get closed. See [CONTRIBUTING.md](../blob/master/CONTRIBUTING.md).
+
+  - type: checkboxes
+    id: existing-issues
+    attributes:
+      label: Existing issues
+      options:
+        - label: I have searched the existing issues.
+          required: false
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What is hard, missing, or confusing today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed-solution
+    attributes:
+      label: Proposed solution
+      description: The route, field, response shape or type generator change you'd like.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
