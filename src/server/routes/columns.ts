@@ -21,8 +21,8 @@ const route: FastifyPluginAsyncTypebox = async (fastify) => {
           include_system_schemas: Type.Optional(Type.Boolean()),
           included_schemas: Type.Optional(Type.String()),
           excluded_schemas: Type.Optional(Type.String()),
-          limit: Type.Optional(Type.Integer()),
-          offset: Type.Optional(Type.Integer()),
+          limit: Type.Optional(Type.Integer({ minimum: 0 })),
+          offset: Type.Optional(Type.Integer({ minimum: 0 })),
         }),
         response: {
           200: Type.Array(postgresColumnSchema),
@@ -73,8 +73,8 @@ const route: FastifyPluginAsyncTypebox = async (fastify) => {
         }),
         querystring: Type.Object({
           include_system_schemas: Type.Optional(Type.Boolean()),
-          limit: Type.Optional(Type.Integer()),
-          offset: Type.Optional(Type.Integer()),
+          limit: Type.Optional(Type.Integer({ minimum: 0 })),
+          offset: Type.Optional(Type.Integer({ minimum: 0 })),
         }),
         response: {
           200: postgresColumnSchema,

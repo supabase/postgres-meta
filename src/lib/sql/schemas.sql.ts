@@ -23,6 +23,6 @@ where
   )
   and not pg_catalog.starts_with(n.nspname, 'pg_temp_')
   and not pg_catalog.starts_with(n.nspname, 'pg_toast_temp_')
-${props.limit ? `limit ${literal(props.limit)}` : ''}
-${props.offset ? `offset ${literal(props.offset)}` : ''}
+${props.limit !== undefined ? `limit ${literal(props.limit)}` : ''}
+${props.offset !== undefined ? `offset ${literal(props.offset)}` : ''}
 `

@@ -69,6 +69,6 @@ from
       }
       ${props.schemaFilter ? `and n.nspname ${props.schemaFilter}` : ''}
       ${props.idsFilter ? `and t.oid ${props.idsFilter}` : ''}
-${props.limit ? `limit ${literal(props.limit)}` : ''}
-${props.offset ? `offset ${literal(props.offset)}` : ''}
+${props.limit !== undefined ? `limit ${literal(props.limit)}` : ''}
+${props.offset !== undefined ? `offset ${literal(props.offset)}` : ''}
 `

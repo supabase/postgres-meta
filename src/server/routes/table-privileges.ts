@@ -23,8 +23,8 @@ const route: FastifyPluginAsyncTypebox = async (fastify) => {
           // Note: this only supports comma separated values (e.g., "...?included_schemas=public,core")
           included_schemas: Type.Optional(Type.String()),
           excluded_schemas: Type.Optional(Type.String()),
-          limit: Type.Optional(Type.Integer()),
-          offset: Type.Optional(Type.Integer()),
+          limit: Type.Optional(Type.Integer({ minimum: 0 })),
+          offset: Type.Optional(Type.Integer({ minimum: 0 })),
         }),
         response: {
           200: Type.Array(postgresTablePrivilegesSchema),
