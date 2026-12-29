@@ -20,6 +20,8 @@ pg.types.setTypeParser(1182, parseArray) // _date
 pg.types.setTypeParser(1185, parseArray) // _timestamptz
 pg.types.setTypeParser(600, (x) => x) // point
 pg.types.setTypeParser(1017, (x) => x) // _point
+pg.types.setTypeParser(17, (x) => x) // bytea
+pg.types.setTypeParser(1001, parseArray) // _bytea
 
 // Ensure any query will have an appropriate error handler on the pool to prevent connections errors
 // to bubble up all the stack eventually killing the server
