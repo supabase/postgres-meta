@@ -113,8 +113,14 @@ export default class PostgresMetaPolicies {
     // action and command are interpolated into the SQL below, so they must
     // be validated against the values Postgres accepts instead of being
     // passed through as raw SQL.
+    if (typeof action !== 'string') {
+      return { data: null, error: { message: 'Invalid policy action: expected a string' } }
+    }
     if (!POLICY_ACTIONS.includes(action.toUpperCase())) {
       return { data: null, error: { message: `Invalid policy action: ${action}` } }
+    }
+    if (typeof command !== 'string') {
+      return { data: null, error: { message: 'Invalid policy command: expected a string' } }
     }
     if (!POLICY_COMMANDS.includes(command.toUpperCase())) {
       return { data: null, error: { message: `Invalid policy command: ${command}` } }
