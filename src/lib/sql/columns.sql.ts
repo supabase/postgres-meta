@@ -11,6 +11,18 @@ export const COLUMNS_SQL = (
 ) => /* SQL */ `
 -- Adapted from information_schema.columns
 
+WITH enum_labels AS (
+  SELECT
+    enumtypid,
+    array_to_json(
+      array_agg(enumlabel ORDER BY enumsortorder)
+    ) AS labels
+  FROM
+    pg_catalog.pg_enum
+  GROUP BY
+    enumtypid
+)
+
 SELECT
   c.oid :: int8 AS table_id,
   nc.nspname AS schema,
@@ -55,19 +67,7 @@ SELECT
   ) AS is_updatable,
   uniques.table_id IS NOT NULL AS is_unique,
   check_constraints.definition AS "check",
-  array_to_json(
-    array(
-      SELECT
-        enumlabel
-      FROM
-        pg_catalog.pg_enum enums
-      WHERE
-        enums.enumtypid = coalesce(bt.oid, t.oid)
-        OR enums.enumtypid = coalesce(bt.typelem, t.typelem)
-      ORDER BY
-        enums.enumsortorder
-    )
-  ) AS enums,
+  coalesce(el1.labels, el2.labels, '[]'::json) AS enums,
   col_description(c.oid, a.attnum) AS comment
 FROM
   pg_attribute a
@@ -86,6 +86,8 @@ FROM
     JOIN pg_namespace nbt ON bt.typnamespace = nbt.oid
   ) ON t.typtype = 'd'
   AND t.typbasetype = bt.oid
+  LEFT JOIN enum_labels el1 ON el1.enumtypid = coalesce(bt.oid, t.oid)
+  LEFT JOIN enum_labels el2 ON el2.enumtypid = coalesce(bt.typelem, t.typelem)
   LEFT JOIN (
     SELECT DISTINCT ON (table_id, ordinal_position)
       conrelid AS table_id,
@@ -98,11 +100,7 @@ FROM
     SELECT DISTINCT ON (table_id, ordinal_position)
       conrelid AS table_id,
       conkey[1] AS ordinal_position,
-      substring(
-        pg_get_constraintdef(pg_constraint.oid, true),
-        8,
-        length(pg_get_constraintdef(pg_constraint.oid, true)) - 8
-      ) AS "definition"
+      left(substr(pg_get_constraintdef(pg_constraint.oid, true), 8), -1) AS "definition"
     FROM pg_constraint
     WHERE contype = 'c' AND cardinality(conkey) = 1
     ORDER BY table_id, ordinal_position, oid asc
