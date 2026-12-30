@@ -98,18 +98,11 @@ FROM
   LEFT JOIN (
     -- We only select the first column check
     SELECT DISTINCT ON (table_id, ordinal_position)
-      table_id,
-      ordinal_position,
-      substring(definition, 8, length(definition) - 8) AS "definition"
-    FROM (
-      SELECT
-        conrelid AS table_id,
-        conkey[1] AS ordinal_position,
-        pg_get_constraintdef(oid, true) AS definition,
-        oid
-      FROM pg_constraint
-      WHERE contype = 'c' AND cardinality(conkey) = 1
-    ) AS checks
+      conrelid AS table_id,
+      conkey[1] AS ordinal_position,
+      left(substr(pg_get_constraintdef(pg_constraint.oid, true), 8), -1) AS "definition"
+    FROM pg_constraint
+    WHERE contype = 'c' AND cardinality(conkey) = 1
     ORDER BY table_id, ordinal_position, oid asc
   ) AS check_constraints ON check_constraints.table_id = c.oid AND check_constraints.ordinal_position = a.attnum
 WHERE

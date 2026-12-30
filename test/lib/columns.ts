@@ -1030,7 +1030,12 @@ test('list enum labels for enum, array, domain and domain array columns', async 
       c enum_labels_test.mood_dom,
       d enum_labels_test.mood_arr_dom,
       e int,
-      f int check (f > 0)
+      f int check (f > 0) check (f < 100),
+      "quoted col" text check ("quoted col" <> 'é漢🙂'),
+      h int check ((h + 2) > 3),
+      i int,
+      j int,
+      check (i + j > 0)
     );
   `)
 
@@ -1044,6 +1049,10 @@ test('list enum labels for enum, array, domain and domain array columns', async 
       { name: 'd', enums: ['sad', 'ok', 'happy'], check: null },
       { name: 'e', enums: [], check: null },
       { name: 'f', enums: [], check: 'f > 0' },
+      { name: 'quoted col', enums: [], check: '"quoted col" <> \'é漢🙂\'::text' },
+      { name: 'h', enums: [], check: '(h + 2) > 3' },
+      { name: 'i', enums: [], check: null },
+      { name: 'j', enums: [], check: null },
     ])
   } finally {
     await pgMeta.query(`drop schema enum_labels_test cascade`)
