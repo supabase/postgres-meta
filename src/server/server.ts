@@ -17,8 +17,6 @@ import {
   POSTGREST_VERSION,
   SHUTDOWN_GRACE_PERIOD_MS,
 } from './constants.js'
-import { findLanguage } from '@supabase/typegen'
-import { declaredOptions, getGeneratorMetadata } from '../lib/generators.js'
 import { destroyFormatPool, generateTypes } from './format-pool.js'
 
 const logger = pino({
@@ -34,6 +32,10 @@ const app = buildApp({ logger })
 const adminApp = buildAdminApp({ logger })
 
 async function getTypeOutput(): Promise<string> {
+  const [{ findLanguage }, { declaredOptions, getGeneratorMetadata }] = await Promise.all([
+    import('@supabase/typegen'),
+    import('../lib/generators.js'),
+  ])
   const language = findLanguage(GENERATE_TYPES!.toLowerCase())
   if (!language?.inProcess) {
     throw new Error(`Unsupported language for GENERATE_TYPES: ${GENERATE_TYPES}`)
