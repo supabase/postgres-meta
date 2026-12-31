@@ -1,6 +1,5 @@
 import CryptoJS from 'crypto-js'
 import { FastifyInstance } from 'fastify'
-import { languages } from '@supabase/typegen'
 import ColumnPrivilegesRoute from './column-privileges.js'
 import ColumnRoute from './columns.js'
 import ConfigRoute from './config.js'
@@ -21,6 +20,11 @@ import TypesRoute from './types.js'
 import ViewsRoute from './views.js'
 import GeneratorRoute from './generators/index.js'
 import { PG_CONNECTION, CRYPTO_KEY } from '../constants.js'
+
+// Kept in sync with `@supabase/typegen`'s in-process languages (verified by
+// test/lazy-loading.test.ts) so registering routes does not eagerly import
+// `@supabase/typegen` at server startup.
+export const IN_PROCESS_GENERATOR_LANGUAGES = ['typescript', 'go', 'python', 'swift'] as const
 
 export default async (fastify: FastifyInstance) => {
   // Adds a "pg" object to the request if it doesn't exist
@@ -78,9 +82,7 @@ export default async (fastify: FastifyInstance) => {
   fastify.register(TriggersRoute, { prefix: '/triggers' })
   fastify.register(TypesRoute, { prefix: '/types' })
   fastify.register(ViewsRoute, { prefix: '/views' })
-  for (const language of languages) {
-    if (language.inProcess) {
-      fastify.register(GeneratorRoute(language), { prefix: `/generators/${language.name}` })
-    }
+  for (const languageName of IN_PROCESS_GENERATOR_LANGUAGES) {
+    fastify.register(GeneratorRoute(languageName), { prefix: `/generators/${languageName}` })
   }
 }

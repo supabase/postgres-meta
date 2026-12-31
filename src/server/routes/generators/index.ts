@@ -1,10 +1,23 @@
 import type { FastifyInstance } from 'fastify'
-import { InvalidOptionError, type OptionValues, type TypegenLanguage } from '@supabase/typegen'
+import type { OptionValues } from '@supabase/typegen'
 import { PostgresMeta } from '../../../lib/index.js'
 import { createConnectionConfig, extractRequestForLogging } from '../../utils.js'
-import { declaredOptions, getGeneratorMetadata } from '../../../lib/generators.js'
 import { GENERATE_TYPES_DEFAULT_SCHEMA } from '../../constants.js'
 import { generateTypes, FormatQueueFullError } from '../../format-pool.js'
+
+let typegenDepsPromise:
+  | Promise<[typeof import('@supabase/typegen'), typeof import('../../../lib/generators.js')]>
+  | undefined
+
+function getTypegenDeps() {
+  return (typegenDepsPromise ??= Promise.all([
+    import('@supabase/typegen'),
+    import('../../../lib/generators.js'),
+  ]).catch((error) => {
+    typegenDepsPromise = undefined
+    throw error
+  }))
+}
 
 /** Registry option name of each query parameter a generator route accepts. */
 const QUERY_PARAMETER_OPTIONS = {
@@ -26,7 +39,7 @@ const queryParameterFor = (option: string): QueryParameter | undefined =>
  * declares, so a parameter another language uses is ignored rather than
  * rejected. An empty value counts as absent, as it did before the registry.
  */
-export default (language: TypegenLanguage) => async (fastify: FastifyInstance) => {
+export default (languageName: string) => async (fastify: FastifyInstance) => {
   fastify.get<{
     Headers: { pg: string; 'x-pg-application-name'?: string }
     Querystring: {
@@ -34,6 +47,15 @@ export default (language: TypegenLanguage) => async (fastify: FastifyInstance) =
       included_schemas?: string
     } & Partial<Record<QueryParameter, string>>
   }>('/', async (request, reply) => {
+    const [{ findLanguage, InvalidOptionError }, { declaredOptions, getGeneratorMetadata }] =
+      await getTypegenDeps()
+
+    const language = findLanguage(languageName)
+    if (!language?.inProcess) {
+      reply.code(404)
+      return { error: 'Not found' }
+    }
+
     const config = createConnectionConfig(request)
     const excludedSchemas =
       request.query.excluded_schemas?.split(',').map((schema) => schema.trim()) ?? []
