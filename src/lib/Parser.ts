@@ -1,14 +1,35 @@
-import prettier from 'prettier/standalone.js'
-import SqlFormatter from 'prettier-plugin-sql'
-import { parse, deparse } from 'pgsql-parser'
 import { FormatterOptions } from './types.js'
 
-const DEFAULT_FORMATTER_OPTIONS = {
-  plugins: [SqlFormatter],
-  formatter: 'sql-formatter',
-  language: 'postgresql',
-  database: 'postgresql',
-  parser: 'sql',
+let pgsqlParserPromise: Promise<typeof import('pgsql-parser')> | undefined
+function getPgsqlParser() {
+  return (pgsqlParserPromise ??= import('pgsql-parser').catch((error) => {
+    pgsqlParserPromise = undefined
+    throw error
+  }))
+}
+
+let formatterDepsPromise:
+  | Promise<{
+      prettier: typeof import('prettier/standalone.js')
+      sqlFormatter: (typeof import('prettier-plugin-sql'))['default']
+    }>
+  | undefined
+
+function getFormatterDeps() {
+  return (formatterDepsPromise ??= Promise.all([
+    import('prettier/standalone.js'),
+    import('prettier-plugin-sql'),
+  ])
+    .then(([prettierMod, sqlFormatterMod]) => ({
+      prettier: ('default' in prettierMod
+        ? prettierMod.default
+        : prettierMod) as typeof import('prettier/standalone.js'),
+      sqlFormatter: sqlFormatterMod.default,
+    }))
+    .catch((error) => {
+      formatterDepsPromise = undefined
+      throw error
+    }))
 }
 
 /**
@@ -16,6 +37,7 @@ const DEFAULT_FORMATTER_OPTIONS = {
  */
 export async function Parse(sql: string): Promise<ParseReturnValues> {
   try {
+    const { parse } = await getPgsqlParser()
     const data = await parse(sql)
 
     return { data, error: null }
@@ -33,6 +55,7 @@ interface ParseReturnValues {
  */
 export async function Deparse(parsedSql: object): Promise<DeparseReturnValues> {
   try {
+    const { deparse } = await getPgsqlParser()
     const data = await deparse(parsedSql, {})
     return { data, error: null }
   } catch (error) {
@@ -52,8 +75,13 @@ export async function Format(
   options: FormatterOptions = {}
 ): Promise<FormatReturnValues> {
   try {
+    const { prettier, sqlFormatter } = await getFormatterDeps()
     const formatted = await prettier.format(sql, {
-      ...DEFAULT_FORMATTER_OPTIONS,
+      plugins: [sqlFormatter],
+      formatter: 'sql-formatter',
+      language: 'postgresql',
+      database: 'postgresql',
+      parser: 'sql',
       ...options,
     })
 
