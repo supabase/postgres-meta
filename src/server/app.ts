@@ -1,5 +1,4 @@
-import './sentry.js'
-import * as Sentry from '@sentry/node'
+import { Sentry } from './sentry.js'
 import cors from '@fastify/cors'
 import swagger from '@fastify/swagger'
 import { fastify, FastifyInstance, FastifyServerOptions } from 'fastify'
@@ -17,7 +16,9 @@ export const build = (opts: FastifyServerOptions = {}): FastifyInstance => {
     bodyLimit: MAX_BODY_LIMIT,
     ...opts,
   })
-  Sentry.setupFastifyErrorHandler(app)
+  if (Sentry) {
+    Sentry.setupFastifyErrorHandler(app)
+  }
 
   app.setErrorHandler((error, request, reply) => {
     app.log.error({ error: error.toString(), request: extractRequestForLogging(request) })
