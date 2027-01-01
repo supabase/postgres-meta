@@ -62,6 +62,21 @@ describe('trigger enum validation', () => {
     expect(sqls).toHaveLength(0)
   })
 
+  test('rejects an event using a vertical tab as whitespace', async () => {
+    const { sqls, query } = capturingQuery()
+    const res = await new PostgresMetaTriggers(query).create({
+      name: 'trg',
+      schema: 'public',
+      table: 'users',
+      function_schema: 'public',
+      function_name: 'fn',
+      activation: 'BEFORE',
+      events: ['UPDATE\vOF\vname'],
+    } as any)
+    expect(res.error).not.toBeNull()
+    expect(sqls).toHaveLength(0)
+  })
+
   test('still builds SQL for valid values, including UPDATE OF', async () => {
     const { sqls, query } = capturingQuery()
     await new PostgresMetaTriggers(query).create({

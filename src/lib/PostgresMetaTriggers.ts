@@ -10,7 +10,7 @@ const TRIGGER_ORIENTATIONS = ['ROW', 'STATEMENT']
 // A quoted identifier may contain punctuation and escaped double quotes,
 // but cannot be empty or contain NUL. Do not allow comments or other SQL
 // outside those identifiers.
-const SQL_WHITESPACE = String.raw`[ \t\n\r\f\v]`
+const SQL_WHITESPACE = String.raw`[ \t\n\r\f]`
 const TRIGGER_COLUMN_PATTERN = String.raw`(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*|"(?:[^"\x00]|"")+")`
 const TRIGGER_EVENT_PATTERN = new RegExp(
   `^${SQL_WHITESPACE}*(?:INSERT|DELETE|TRUNCATE|UPDATE(?:${SQL_WHITESPACE}+OF${SQL_WHITESPACE}+${TRIGGER_COLUMN_PATTERN}(?:${SQL_WHITESPACE}*,${SQL_WHITESPACE}*${TRIGGER_COLUMN_PATTERN})*)?)${SQL_WHITESPACE}*$`,
