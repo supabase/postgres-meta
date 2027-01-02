@@ -4,6 +4,19 @@ import { filterByList, filterByValue } from './helpers.js'
 import { PostgresMetaResult, PostgresTrigger } from './types.js'
 import { TRIGGERS_SQL } from './sql/triggers.sql.js'
 
+const TRIGGER_ACTIVATIONS = ['BEFORE', 'AFTER', 'INSTEAD OF']
+const TRIGGER_ORIENTATIONS = ['ROW', 'STATEMENT']
+// UPDATE OF accepts a comma-separated list of PostgreSQL identifiers.
+// A quoted identifier may contain punctuation and escaped double quotes,
+// but cannot be empty or contain NUL. Do not allow comments or other SQL
+// outside those identifiers.
+const SQL_WHITESPACE = String.raw`[ \t\n\r\f]`
+const TRIGGER_COLUMN_PATTERN = String.raw`(?:[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_$\u0080-\uFFFF]*|"(?:[^"\x00]|"")+")`
+const TRIGGER_EVENT_PATTERN = new RegExp(
+  `^${SQL_WHITESPACE}*(?:INSERT|DELETE|TRUNCATE|UPDATE(?:${SQL_WHITESPACE}+OF${SQL_WHITESPACE}+${TRIGGER_COLUMN_PATTERN}(?:${SQL_WHITESPACE}*,${SQL_WHITESPACE}*${TRIGGER_COLUMN_PATTERN})*)?)${SQL_WHITESPACE}*$`,
+  'i'
+)
+
 export default class PostgresMetaTriggers {
   query: (sql: string) => Promise<PostgresMetaResult<any>>
 
@@ -145,6 +158,39 @@ export default class PostgresMetaTriggers {
     condition?: string
     function_args?: string[]
   }): Promise<PostgresMetaResult<PostgresTrigger>> {
+    // activation, events and orientation are interpolated into the SQL
+    // below, so they must be validated against the values Postgres accepts
+    // instead of being passed through as raw SQL.
+    if (typeof activation !== 'string') {
+      return { data: null, error: { message: 'Invalid trigger activation: expected a string' } }
+    }
+    if (!TRIGGER_ACTIVATIONS.includes(activation.toUpperCase())) {
+      return { data: null, error: { message: `Invalid trigger activation: ${activation}` } }
+    }
+    // null and the empty string have historically meant to omit FOR EACH.
+    if (orientation !== undefined && orientation !== null && orientation !== '') {
+      if (typeof orientation !== 'string') {
+        return { data: null, error: { message: 'Invalid trigger orientation: expected a string' } }
+      }
+      if (!TRIGGER_ORIENTATIONS.includes(orientation.toUpperCase())) {
+        return { data: null, error: { message: `Invalid trigger orientation: ${orientation}` } }
+      }
+    }
+    if (!Array.isArray(events) || events.length === 0) {
+      return {
+        data: null,
+        error: { message: 'Invalid trigger events: expected a non-empty array' },
+      }
+    }
+    for (const event of events) {
+      if (typeof event !== 'string') {
+        return { data: null, error: { message: 'Invalid trigger event: expected a string' } }
+      }
+      if (!TRIGGER_EVENT_PATTERN.test(event)) {
+        return { data: null, error: { message: `Invalid trigger event: ${event}` } }
+      }
+    }
+
     const qualifiedTableName = `${ident(schema)}.${ident(table)}`
     const qualifiedFunctionName = `${ident(function_schema)}.${ident(function_name)}`
     const triggerEvents = events.join(' OR ')
