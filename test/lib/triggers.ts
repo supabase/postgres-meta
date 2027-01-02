@@ -312,3 +312,49 @@ EXECUTE FUNCTION "MySchema"."my_trigger_function"();
 
   await pgMeta.query('drop schema "MySchema" cascade;')
 })
+
+test('update trigger with quoted column names fires only for listed columns', async () => {
+  const schema = 'trigger_quoted_columns'
+  expect((await pgMeta.query(`CREATE SCHEMA ${schema}`)).error).toBeNull()
+
+  try {
+    const setup = await pgMeta.query(`
+CREATE TABLE ${schema}.items ("createdAt" int, "comma,name" int, unrelated int, fired_count int);
+INSERT INTO ${schema}.items VALUES (0, 0, 0, 0);
+CREATE FUNCTION ${schema}.count_updates() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.fired_count := OLD.fired_count + 1;
+  RETURN NEW;
+END;
+$$;
+`)
+    expect(setup.error).toBeNull()
+
+    const result = await pgMeta.triggers.create({
+      name: 'quoted_columns_trigger',
+      schema,
+      table: 'items',
+      function_schema: schema,
+      function_name: 'count_updates',
+      activation: 'BEFORE',
+      events: ['UPDATE OF "createdAt","comma,name"'],
+      orientation: 'ROW',
+    })
+    expect(result.error).toBeNull()
+    expect(result.data?.events).toEqual(['UPDATE'])
+
+    for (const [column, expectedCount] of [
+      ['unrelated', 0],
+      ['"createdAt"', 1],
+      ['"comma,name"', 2],
+    ] as const) {
+      const update = await pgMeta.query(
+        `UPDATE ${schema}.items SET ${column} = 1 RETURNING fired_count`
+      )
+      expect(update.error).toBeNull()
+      expect(update.data).toEqual([{ fired_count: expectedCount }])
+    }
+  } finally {
+    await pgMeta.query(`DROP SCHEMA ${schema} CASCADE`)
+  }
+})
